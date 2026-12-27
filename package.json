@@ -1,0 +1,20 @@
+{
+  "name": "big-table",
+  "version": "1.0.0",
+  "description": "Share a link, play together. Twenty party, board and card games for phones.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch server/index.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "qrcode-generator": "^2.0.4",
+    "ws": "^8.23.4"
+  }
+}

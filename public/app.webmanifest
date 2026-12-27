@@ -1,0 +1,1 @@
+{ "name": "Big Table", "short_name": "Big Table", "start_url": "/", "display": "standalone", "background_color": "#ffbe2e", "theme_color": "#ffbe2e", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }] }

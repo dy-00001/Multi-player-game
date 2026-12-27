@@ -1,0 +1,16 @@
+# One-click blueprint for render.com. The paid "starter" plan is needed for the disk
+# that keeps the game log. Run a single instance: tables live in that instance's memory.
+services:
+  - type: web
+    name: big-table
+    runtime: docker
+    plan: starter
+    numInstances: 1
+    healthCheckPath: /healthz
+    envVars:
+      - key: ADMIN_KEY
+        generateValue: true
+    disk:
+      name: data
+      mountPath: /app/data
+      sizeGB: 1
