@@ -1,5 +1,6 @@
 import { h, raw, morph, avatar, randomAvatar, plural, TEAMS } from './kit.js';
 import { GAMES, CATS, byId } from '/shared/catalog.js';
+import { findGames, LENGTHS, SIZES } from '/shared/find.js';
 import { UI, ctx } from './games/index.js';
 import { INKS } from './games/quiz.js';
 import { cover, hero } from './covers.js';
@@ -16,7 +17,7 @@ const me = { name: store.get('bt-name') || '', avatar: store.get('bt-avatar') ||
 
 let R = null;            // latest room snapshot from the server
 let ws = null, tries = 0, wanted = null, live = false, retry = null;
-let ui = {}, uiKey = '', sheet = null, filter = 'all', joinErr = '', wasMine = false, overKey = null, until = 0, span = 1;
+let ui = {}, uiKey = '', sheet = null, want = { q: '', n: '', len: '', cat: '' }, joinErr = '', wasMine = false, overKey = null, until = 0, span = 1;
 const invited = () => location.pathname.slice(1).match(/^[A-Za-z]{4}$/)?.[0].toUpperCase() ?? null;
 
 // ---------- Connection ----------
@@ -83,8 +84,14 @@ function confetti() {
 const doo = (x) => h` data-do="${JSON.stringify(x)}"`;
 const seatsText = (g) => (g.min === g.max ? `${g.min}` : `${g.min}\u2013${g.max}`);
 const box = (g, attrs, extra = '', cls = '') => h`<div class="box ${cls}" data-k="${g.id}" style="--f:${g.color}"><button class="box-b" ${attrs}>${cover(g.id)}<b>${g.name}</b><small>${seatsText(g)} players \u00b7 ${g.mins} min</small></button>${extra}</div>`;
-const sorter = (n) => h`<div class="chips scroll">${[['all', 'All games'], ...(n ? [['fit', `Fits ${n}`]] : [['two', 'Just two'], ['crowd', '10 or more']]), ...Object.entries(CATS)].map(([k, l]) => h`<button class="chip ${filter === k ? 'sel' : ''}" aria-pressed="${filter === k ? 'true' : 'false'}" ${doo({ filter: k })}>${l}</button>`)}</div>`;
-const sift = (n) => GAMES.filter((g) => filter === 'all' || (filter === 'fit' ? n >= g.min && n <= g.max : filter === 'two' ? g.min <= 2 : filter === 'crowd' ? g.max >= 10 : g.cat === filter));
+const pickList = (id, label, any, list) => h`<label class="wantf ${want[id] ? 'set' : ''}"><span>${label}</span><select data-want="${id}" id="w-${id}"><option value="">${any}</option>${list.map(([k, l]) => h`<option value="${k}" ${String(want[id]) === String(k) && raw('selected')}>${l}</option>`)}</select></label>`;
+// `on` is how many people are at the table, or 0 on the front page.
+const sift = (on) => findGames({ ...want, n: want.n === 'us' ? on : Number(want.n) });
+const finder = (on, found) => h`<div class="finder" role="search">
+    <div class="seek"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/></svg><label class="sr" for="w-q">Search games</label><input id="w-q" data-want="q" type="text" inputmode="search" enterkeyhint="search" maxlength="40" placeholder="Search games" value="${want.q}" autocomplete="off" autocapitalize="off" spellcheck="false">${want.q && h`<button class="ic" aria-label="Clear search" ${doo('unseek')}><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>`}</div>
+    <div class="sel2">${pickList('n', 'Players', 'Any number', [...(on ? [['us', `Us (${on})`]] : []), ...SIZES.map((x) => [x, x])])}${pickList('len', 'Length', 'Any length', Object.entries(LENGTHS).map(([k, v]) => [k, v[0]]))}</div>
+    <div class="chips scroll">${[['', 'All games'], ...Object.entries(CATS)].map(([k, l]) => h`<button class="chip ${want.cat === k ? 'sel' : ''}" aria-pressed="${want.cat === k ? 'true' : 'false'}" ${doo({ cat: k })}>${l}</button>`)}</div>
+    <p class="found" role="status">${Object.values(want).some(Boolean) && (found ? h`${plural(found, 'game')} <button class="link" ${doo('reset')}>Show all</button>` : h`No games match that. <button class="link" ${doo('reset')}>Show all</button>`)}</p></div>`;
 const face = (code, name) => h`<div class="maker"><button type="button" class="face" aria-label="Change your character" ${doo('face')}>${avatar(code)}<span>Shuffle</span></button><div><label for="name">Your name</label><input id="name" name="name" maxlength="16" autocomplete="nickname" placeholder="Nickname" value="${name}"></div></div>`;
 
 function landing() {
@@ -95,7 +102,7 @@ function landing() {
       ${code ? h`<button class="btn main">Join the table</button><button type="button" class="link" ${doo('fresh')}>Start my own table instead</button>`
         : h`<button class="btn main">Start a table</button><div class="codeline"><label for="code">Have a code?</label><input id="code" name="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD"><button class="btn" name="go" value="join">Join</button></div>`}
     </form></section>
-    <section class="shelf"><h2>${GAMES.length} games in the box</h2><p class="lead">Tap one to watch how it\u2019s played.</p>${sorter(0)}<div class="grid">${sift(0).map((g) => box(g, doo({ how: g.id })))}</div>
+    <section class="shelf"><h2>${GAMES.length} games in the box</h2><p class="lead">Tap one to watch how it\u2019s played.</p>${finder(0, sift(0).length)}<div class="grid">${sift(0).map((g) => box(g, doo({ how: g.id })))}</div>
     <p class="fine">Names, scores and play time are saved to this table\u2019s game log.</p></section></main>`;
 }
 
@@ -108,11 +115,11 @@ function tableScene() {
 }
 function lobby() {
   const host = R.host === R.me, on = R.members.filter((m) => m.on).length, hostName = R.members.find((m) => m.id === R.host)?.name;
-  const games = sift(on).sort((a, b) => (R.likes[b.id] || 0) - (R.likes[a.id] || 0));
+  const games = sift(on); if (!want.q) games.sort((a, b) => (R.likes[b.id] || 0) - (R.likes[a.id] || 0));
   return h`${topbar('Big Table')}<main class="lobby">${tableScene()}
     <section class="shelf"><h2>${on < 2 ? 'Get someone else to the table' : host ? 'What are we playing?' : `${hostName} is choosing`}</h2><p class="lead">${on < 2 ? 'Tap the table to share your link. Browse while you wait.' : host ? 'Tap a game to open it. Hearts show what your friends want.' : 'Tap the hearts to say what you\u2019re up for.'}</p>
-    ${host && on > 1 && h`<button class="btn" ${doo('surprise')}>Surprise us</button>`}${sorter(on)}
-    <div class="grid">${games.map((g) => { const l = R.likes[g.id]; return box(g, host ? doo({ pick: g.id }) : doo({ how: g.id }), h`<button class="heart ${R.mine.includes(g.id) ? 'on' : ''}" aria-label="Vote for ${g.name}" aria-pressed="${R.mine.includes(g.id) ? 'true' : 'false'}" ${doo({ like: g.id })}><svg viewBox="0 0 24 24"><path d="M12 21C4 14 2 11 2 7.500 2 3 8.500 1.500 12 6.500 15.500 1.500 22 3 22 7.500c0 3.500-2 6.500-10 13.500z"/></svg>${l}</button>`, on < g.min || on > g.max ? 'far' : ''); })}</div>${!games.length && h`<p class="lead">Nothing here for ${plural(on, 'player')} yet.</p>`}</section></main>`;
+    ${host && on > 1 && h`<button class="btn" ${doo('surprise')}>Surprise us</button>`}${finder(on, games.length)}
+    <div class="grid">${games.map((g) => { const l = R.likes[g.id]; return box(g, host ? doo({ pick: g.id }) : doo({ how: g.id }), h`<button class="heart ${R.mine.includes(g.id) ? 'on' : ''}" aria-label="Vote for ${g.name}" aria-pressed="${R.mine.includes(g.id) ? 'true' : 'false'}" ${doo({ like: g.id })}><svg viewBox="0 0 24 24"><path d="M12 21C4 14 2 11 2 7.500 2 3 8.500 1.500 12 6.500 15.500 1.500 22 3 22 7.500c0 3.500-2 6.500-10 13.500z"/></svg>${l}</button>`, on < g.min || on > g.max ? 'far' : ''); })}</div></section></main>`;
 }
 function brief() {
   const g = byId[R.picked], host = R.host === R.me, on = R.members.filter((m) => m.on), mine = R.members.find((m) => m.id === R.me), short = g.min - on.length;
@@ -181,6 +188,8 @@ const cmd = {
   fresh() { joinErr = ''; history.replaceState(null, '', '/'); render(); },
   sound() { toggleSound(); play('good'); render(); },
   close() { sheet = null; render(); },
+  unseek() { want.q = ''; syncWant(); render(); $('#w-q').focus(); },
+  reset() { want = { q: '', n: '', len: '', cat: '' }; render(); syncWant(); },
   surprise() { const n = R.members.filter((m) => m.on).length, ok = GAMES.filter((g) => n >= g.min && n <= g.max), top = Math.max(0, ...ok.map((g) => R.likes[g.id] || 0)), pool = ok.filter((g) => (R.likes[g.id] || 0) === top); if (pool.length) send({ t: 'pick', g: pool[Math.floor(Math.random() * pool.length)].id }); },
   back: () => send({ t: 'pick', g: null }), start: () => send({ t: 'start' }), ready: () => send({ t: 'ready' }), again: () => send({ t: 'again' }), end() { sheet = null; send({ t: 'end' }); render(); },
   leave() { send({ t: 'leave' }); setTimeout(() => hangUp(), 60); },
@@ -191,7 +200,7 @@ const cmd = {
     toast('Link copied. Paste it anywhere.');
   },
 };
-const cmdObj = { filter(k) { filter = k; render(); }, how(g) { sheet = { k: 'how', g }; render(); }, sheet(k) { sheet = { k }; render(); }, pick: (g) => { scrollTo(0, 0); send({ t: 'pick', g }); }, like: (g) => send({ t: 'like', g }), react: (e) => send({ t: 'react', e }), opt: ([k, v]) => send({ t: 'opt', k, v }), host(p) { sheet = null; send({ t: 'host', p }); render(); }, kick: (p) => send({ t: 'kick', p }) };
+const cmdObj = { cat(k) { want.cat = k; render(); }, how(g) { sheet = { k: 'how', g }; render(); }, sheet(k) { sheet = { k }; render(); }, pick: (g) => { scrollTo(0, 0); send({ t: 'pick', g }); }, like: (g) => send({ t: 'like', g }), react: (e) => send({ t: 'react', e }), opt: ([k, v]) => send({ t: 'opt', k, v }), host(p) { sheet = null; send({ t: 'host', p }); render(); }, kick: (p) => send({ t: 'kick', p }) };
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a],[data-u],[data-do]');
   if (!b || b.disabled || b.closest('.d-stage')) return;
@@ -200,6 +209,9 @@ document.addEventListener('click', (e) => {
   const x = JSON.parse(b.dataset.do);
   if (typeof x === 'string') cmd[x]?.(); else for (const k in x) cmdObj[k]?.(x[k]);
 });
+// The browser keeps its own idea of what is typed or picked, so set it by hand after clearing.
+function syncWant() { for (const el of document.querySelectorAll('[data-want]')) el.value = want[el.dataset.want]; }
+for (const ev of ['input', 'change']) document.addEventListener(ev, (e) => { const k = e.target.dataset?.want; if (!k || want[k] === e.target.value) return; want[k] = e.target.value; render(); });
 document.addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target, data = new FormData(f, e.submitter);
@@ -212,7 +224,7 @@ document.addEventListener('submit', (e) => {
   if (data.get('go') === 'join' && !/^[A-Z]{4}$/.test(typed)) { joinErr = 'Codes are four letters.'; return render(); }
   joinErr = ''; connect(invited() || (/^[A-Z]{4}$/.test(typed) ? typed : null)); render();
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet) cmd.close(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet) cmd.close(); if (e.key === 'Enter' && e.target.id === 'w-q') e.target.blur(); });
 // Tug of war: count every finger, send in small batches.
 let taps = 0;
 document.addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-tap]'); if (!b || b.disabled || b.closest('.d-stage')) return; taps++; play('step'); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); });
