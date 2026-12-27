@@ -59,12 +59,15 @@ export class Match {
     out.forEach((q) => used.add(q));
     return out;
   }
-  finish(scores, { winners, unit = 'points', note = '' } = {}) {
+  // Refresh the screens (clears half-made choices) without giving anyone more time.
+  bump() { this.tn++; }
+  // `low`: the smallest score is the best one, as in Hearts.
+  finish(scores, { winners, unit = 'points', note = '', low = false } = {}) {
     if (this.over) return;
-    const vals = this.ids.map((id) => scores[id] ?? 0), top = Math.max(...vals);
-    winners ??= this.ids.filter((id, i) => vals[i] === top && top > 0);
+    const vals = this.ids.map((id) => scores[id] ?? 0), top = low ? Math.min(...vals) : Math.max(...vals);
+    winners ??= this.ids.filter((id, i) => vals[i] === top && (low || top > 0));
     const rows = this.ids.map((id, i) => ({ id, score: vals[i], won: winners.includes(id), team: this.team[id] ?? null }));
-    rows.sort((a, b) => b.won - a.won || b.score - a.score);
+    rows.sort((a, b) => b.won - a.won || (low ? a.score - b.score : b.score - a.score));
     rows.forEach((r, i) => { const p = rows[i - 1]; r.place = p && p.won === r.won && p.score === r.score ? p.place : i + 1; });
     this.over = { rows, unit, note };
     this.stop();

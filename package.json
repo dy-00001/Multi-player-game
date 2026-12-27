@@ -1,7 +1,7 @@
 {
   "name": "big-table",
   "version": "1.0.0",
-  "description": "Share a link, play together. Twenty party, board and card games for phones.",
+  "description": "Share a link, play together. 36 strategy, party, board and card games for phones.",
   "type": "module",
   "private": true,
   "scripts": {

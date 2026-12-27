@@ -1,6 +1,6 @@
 # Big Table
 
-Share a link, play together. Twenty party, board and card games that run in a phone browser, with no app and no account. Two people can play, and so can fifty.
+Share a link, play together. 36 strategy, party, board and card games that run in a phone browser, with no app and no account. Two people can play, and so can fifty.
 
 ## Run it
 
@@ -17,8 +17,9 @@ The console prints two addresses. Open the **Wi-Fi** one on your phone, start a 
 
 | | Players |
 |---|---|
-| **Board**: Four in a Row (teams), Chess (teams), Ludo, Snakes & Ladders, Dots & Boxes | 2 to 20 |
-| **Cards & dice**: Color Clash, Go Fish, Memory Match, Liar's Dice | 2 to 10 |
+| **Board**: Four in a Row (teams), Chess (teams), Ludo, Snakes & Ladders, Dots & Boxes, Sea Battle, Checkers, Flip It | 2 to 20 |
+| **Strategy**: Island Builders, The Missing Ruby, Line of Five, Boom Town, Rail Rush, Gem Market, Secret Words | 2 to 20 |
+| **Cards & dice**: Color Clash, Go Fish, Memory Match, Liar's Dice, Hold'em Poker, Rummy, Short Fuse, Hearts, Twenty-One, Dice Dash | 2 to 10 |
 | **Quiz & draw**: Quick Quiz, Sketchy, Emoji Riddles | 2 to 50 |
 | **Bluff & banter**: Bluffers, Would You Rather, Most Likely To, Undercover, Werewolf | 2 to 50 |
 | **Whole room**: Tug of War (teams), Bingo, Charades (teams) | 2 to 50 |

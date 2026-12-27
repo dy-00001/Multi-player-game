@@ -65,7 +65,7 @@ export const clash = {
   },
   timeout(g) {
     const s = g.s;
-    if (s.out) return g.finish(Object.fromEntries(g.ids.map((id) => [id, -s.hand[id].reduce((n, c) => n + worth(c), 0)])), { winners: [s.out], unit: 'points' });
+    if (s.out) return g.finish(Object.fromEntries(g.ids.map((id) => [id, s.hand[id].reduce((n, c) => n + worth(c), 0)])), { winners: [s.out], unit: 'left in hand', low: true });
     // Out of time: play something legal, so a distracted player never stalls the table.
     const can = s.hand[s.turn].filter((c) => this.ok(g, c) && (s.drew === null || s.drew === c.id));
     if (can.length) this.action(g, s.turn, { t: 'play', id: pick(can).id, color: pick(COLORS) }); else this.action(g, s.turn, { t: 'draw' });

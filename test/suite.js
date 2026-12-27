@@ -11,7 +11,7 @@ import { avatar } from '../public/js/kit.js';
 const unesc = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const sound = (id, html) => { const at = html.search(/undefined|NaN|\[object/); if (at >= 0) assert.fail(`${id}: broken text in ${html.slice(Math.max(0, at - 80), at + 30)}`); };
 const people = (n) => Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: i ? 'P' + i : '<b>"x"', avatar: '00000' }));
-const JUNK = [{}, { t: 'play', id: 'x' }, { t: '__proto__' }, { i: -1 }, { i: 1e9 }, { c: '3' }, { p: '__proto__' }, { p: 'constructor' }, { to: 'constructor', r: 'A' }, { t: 'bid', n: NaN, f: 9 }, { t: 'ink', p: [null, 'x'] }, { t: 'word', i: '__proto__' }, { k: null }, { t: 'guess', text: { a: 1 } }];
+const JUNK = [{}, { t: 'play', id: 'x' }, { t: '__proto__' }, { i: -1 }, { i: 1e9 }, { c: '3' }, { p: '__proto__' }, { p: 'constructor' }, { to: 'constructor', r: 'A' }, { t: 'bid', n: NaN, f: 9 }, { t: 'ink', p: [null, 'x'] }, { t: 'word', i: '__proto__' }, { k: null }, { t: 'guess', text: { a: 1 } }, { t: 'take', c: ['__proto__', 'w'] }, { t: 'toss', c: '__proto__' }, { t: 'offer', give: { w: -3 }, want: { b: 1e9 } }, { t: 'offer', give: null, want: 'x' }, { t: 'bank', r: '__proto__', r2: 'w' }, { t: 'play', c: 'mono', r: 'constructor' }, { t: 'raise', n: -50 }, { t: 'raise', n: 0.5 }, { t: 'roll', keep: [9, 'x'] }, { t: 'box', b: 'toString' }, { t: 'give', c: [1, 2, 3] }, { t: 'meld', c: ['As', 'As', 'As'] }, { t: 'lay', i: 3, c: '__proto__' }, { t: 'accuse', w: 1, h: 1, r: 1 }, { f: '__proto__', to: 1 }, { n: 1e9 }];
 
 function play(def, n, opt, { act = true, drop = false } = {}) {
   const off = new Set(), ui = {};
@@ -33,7 +33,7 @@ function play(def, n, opt, { act = true, drop = false } = {}) {
       const form = html.match(/data-f="([^"]*)"/)?.[1];
       if (sets.length && Math.random() < 0.5) Object.assign(ui[id], pick(sets));
       else if (moves.length) m.act(id, pick(moves));
-      else if (form) m.act(id, { t: form, text: pick(['whale', 'x' + rnd(99), 'a cat']) });
+      else if (form) m.act(id, { t: form, text: pick(['whale', 'x' + rnd(99), 'a cat', 'zebra 2']) });
       else if (def.id === 'tug') m.act(id, { t: 'tap', n: 3 });
     }
     if (!over && (!act || Math.random() < 0.35)) m.fire();

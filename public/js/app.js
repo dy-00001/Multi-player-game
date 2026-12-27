@@ -95,7 +95,7 @@ function landing() {
       ${code ? h`<button class="btn main">Join the table</button><button type="button" class="link" ${doo('fresh')}>Start my own table instead</button>`
         : h`<button class="btn main">Start a table</button><div class="codeline"><label for="code">Have a code?</label><input id="code" name="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD"><button class="btn" name="go" value="join">Join</button></div>`}
     </form></section>
-    <section class="shelf"><h2>Twenty games in the box</h2><p class="lead">Tap one to watch how it\u2019s played.</p>${sorter(0)}<div class="grid">${sift(0).map((g) => box(g, doo({ how: g.id })))}</div>
+    <section class="shelf"><h2>${GAMES.length} games in the box</h2><p class="lead">Tap one to watch how it\u2019s played.</p>${sorter(0)}<div class="grid">${sift(0).map((g) => box(g, doo({ how: g.id })))}</div>
     <p class="fine">Names, scores and play time are saved to this table\u2019s game log.</p></section></main>`;
 }
 

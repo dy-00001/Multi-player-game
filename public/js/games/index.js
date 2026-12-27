@@ -2,7 +2,10 @@ import boards from './boards.js';
 import cards from './cards.js';
 import quiz from './quiz.js';
 import social from './social.js';
-export const UI = { ...boards, ...cards, ...quiz, ...social };
+import strategy from './strategy.js';
+import classics from './classics.js';
+import table from './table.js';
+export const UI = { ...boards, ...cards, ...quiz, ...social, ...strategy, ...classics, ...table };
 
 // Everything a game screen needs to draw itself for one player.
 export function ctx({ me, players, team = {}, waiting = [], v, ui = {}, playing = true, over = null, demo = false }, avatar) {
